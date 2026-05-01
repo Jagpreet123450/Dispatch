@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boss Recovery — Bailiff Dispatch</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy:   #0b1120;
+      --dark:   #111827;
+      --card:   #162032;
+      --border: #1e3050;
+      --gold:   #c8a84b;
+      --gold2:  #e8c96a;
+      --red:    #e05555;
+      --green:  #3ecf8e;
+      --text:   #e8edf5;
+      --muted:  #7a8ea8;
+      --input:  #0d1929;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--navy);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(200,168,75,0.08) 0%, transparent 70%),
+        repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(30,48,80,0.35) 40px),
+        repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(30,48,80,0.35) 40px);
+    }
+
+    /* PIN */
+    #pin-screen { width:100%; max-width:380px; text-align:center; animation:fadeUp .5s ease both; }
+    .logo-block { margin-bottom:36px; }
+    .logo-block .brand { font-family:'Bebas Neue',sans-serif; font-size:2.6rem; letter-spacing:4px; color:var(--gold); line-height:1; }
+    .logo-block .sub   { font-size:.72rem; letter-spacing:3px; text-transform:uppercase; color:var(--muted); margin-top:4px; }
+    .pin-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:36px 32px; box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 0 1px rgba(200,168,75,.06); }
+    .pin-card h2 { font-size:.8rem; letter-spacing:3px; text-transform:uppercase; color:var(--muted); margin-bottom:28px; }
+    .pin-dots { display:flex; justify-content:center; gap:14px; margin-bottom:32px; }
+    .pin-dot { width:14px; height:14px; border-radius:50%; border:2px solid var(--border); background:transparent; transition:all .2s; }
+    .pin-dot.filled { background:var(--gold); border-color:var(--gold); }
+    .pin-dot.error  { background:var(--red); border-color:var(--red); animation:shake .3s ease; }
+    .numpad { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .numpad button { background:var(--input); border:1px solid var(--border); border-radius:10px; color:var(--text); font-family:'DM Mono',monospace; font-size:1.25rem; padding:18px; cursor:pointer; transition:background .15s,transform .1s,border-color .15s; }
+    .numpad button:hover  { background:#1e3050; border-color:var(--gold); }
+    .numpad button:active { transform:scale(.94); }
+    .numpad button.del   { font-size:.9rem; color:var(--muted); }
+    .numpad button.empty { visibility:hidden; }
+    .pin-error { margin-top:18px; font-size:.82rem; color:var(--red); min-height:18px; letter-spacing:.5px; }
+
+    /* APP */
+    #app { display:none; width:100%; max-width:600px; animation:fadeUp .4s ease both; }
+    header { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; }
+    .header-left .brand  { font-family:'Bebas Neue',sans-serif; font-size:2rem; letter-spacing:3px; color:var(--gold); line-height:1; }
+    .header-left .officer { font-size:.72rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-top:3px; }
+    .badge { background:rgba(200,168,75,.12); border:1px solid rgba(200,168,75,.3); border-radius:8px; padding:8px 14px; text-align:right; }
+    .badge .label { font-size:.65rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); }
+    .badge .value { font-family:'DM Mono',monospace; font-size:.78rem; color:var(--gold2); margin-top:2px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:28px; box-shadow:0 16px 48px rgba(0,0,0,.4); margin-bottom:16px; }
+    .card-title { font-size:.7rem; letter-spacing:3px; text-transform:uppercase; color:var(--muted); margin-bottom:20px; display:flex; align-items:center; gap:8px; }
+    .card-title::before { content:''; display:block; width:18px; height:2px; background:var(--gold); border-radius:2px; }
+    .field { margin-bottom:16px; }
+    .field:last-child { margin-bottom:0; }
+    .field label { display:block; font-size:.72rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:7px; }
+    .field input,.field textarea,.field select {
+      width:100%; background:var(--input); border:1px solid var(--border); border-radius:10px;
+      color:var(--text); font-family:'DM Sans',sans-serif; font-size:.95rem; padding:11px 15px;
+      outline:none; transition:border-color .2s,box-shadow .2s; resize:none;
+    }
+    .field input:focus,.field textarea:focus,.field select:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(200,168,75,.12); }
+    .field input::placeholder,.field textarea::placeholder { color:#3d5270; }
+    .field textarea { min-height:150px; line-height:1.65; font-size:.88rem; }
+    .row-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+    .paste-area {
+      width:100%; background:var(--input); border:1px dashed var(--border); border-radius:10px;
+      color:var(--text); font-family:'DM Mono',monospace; font-size:.82rem; padding:12px 15px;
+      outline:none; transition:border-color .2s,box-shadow .2s; resize:vertical; min-height:72px; line-height:1.7;
+    }
+    .paste-area:focus { border-color:var(--gold); border-style:solid; box-shadow:0 0 0 3px rgba(200,168,75,.12); }
+    .paste-area::placeholder { color:#3d5270; font-style:italic; }
+    .copy-btn { margin-top:8px; background:transparent; border:1px solid var(--border); border-radius:8px; color:var(--muted); font-size:.75rem; letter-spacing:1px; text-transform:uppercase; padding:7px 14px; cursor:pointer; transition:all .2s; font-family:'DM Sans',sans-serif; }
+    .copy-btn:hover { border-color:var(--gold); color:var(--gold); }
+    .char-count { text-align:right; font-size:.72rem; color:var(--muted); margin-top:6px; font-family:'DM Mono',monospace; }
+    .char-count.warn { color:var(--gold); }
+    .char-count.over { color:var(--red); }
+    .sms-parts { font-size:.72rem; color:var(--muted); font-family:'DM Mono',monospace; }
+    .preview-box { background:var(--input); border:1px solid var(--border); border-radius:10px; padding:16px; font-size:.85rem; line-height:1.75; color:#b0c4de; white-space:pre-wrap; min-height:80px; font-family:'DM Sans',sans-serif; }
+    .preview-placeholder { color:#3d5270; font-style:italic; }
+    .actions { display:flex; gap:12px; margin-top:4px; }
+    .btn { flex:1; padding:14px 20px; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:.9rem; font-weight:600; letter-spacing:.5px; cursor:pointer; border:none; transition:all .2s; }
+    .btn-primary { background:linear-gradient(135deg,var(--gold),var(--gold2)); color:#0b1120; }
+    .btn-primary:hover { filter:brightness(1.1); transform:translateY(-1px); box-shadow:0 8px 20px rgba(200,168,75,.25); }
+    .btn-primary:active { transform:translateY(0); filter:brightness(.95); }
+    .btn-secondary { background:transparent; border:1px solid var(--border); color:var(--muted); }
+    .btn-secondary:hover { border-color:var(--gold); color:var(--gold); }
+    #toast { position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(80px); background:var(--green); color:#0b1120; font-weight:600; font-size:.88rem; padding:12px 24px; border-radius:30px; box-shadow:0 8px 24px rgba(0,0,0,.4); transition:transform .3s cubic-bezier(.34,1.56,.64,1); white-space:nowrap; z-index:999; }
+    #toast.show { transform:translateX(-50%) translateY(0); }
+    #toast.error-toast { background:var(--red); color:#fff; }
+    .lock-btn { background:transparent; border:1px solid var(--border); color:var(--muted); border-radius:8px; padding:7px 12px; font-size:.75rem; cursor:pointer; letter-spacing:1px; text-transform:uppercase; transition:all .2s; }
+    .lock-btn:hover { border-color:var(--red); color:var(--red); }
+    footer { margin-top:20px; text-align:center; font-size:.7rem; color:#2a3f5a; letter-spacing:1px; padding-bottom:16px; }
+
+    @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes shake  { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    @media(max-width:520px) { .row-2,.row-3{grid-template-columns:1fr} .card{padding:20px 16px} }
+  </style>
+</head>
+<body>
+
+<!-- PIN SCREEN -->
+<div id="pin-screen">
+  <div class="logo-block">
+    <div class="brand">BOSS RECOVERY</div>
+    <div class="sub">Bailiff Dispatch System</div>
+  </div>
+  <div class="pin-card">
+    <h2>Enter Access PIN</h2>
+    <div class="pin-dots">
+      <div class="pin-dot" id="d0"></div>
+      <div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div>
+      <div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="numpad">
+      <button onclick="pinKey('1')">1</button><button onclick="pinKey('2')">2</button><button onclick="pinKey('3')">3</button>
+      <button onclick="pinKey('4')">4</button><button onclick="pinKey('5')">5</button><button onclick="pinKey('6')">6</button>
+      <button onclick="pinKey('7')">7</button><button onclick="pinKey('8')">8</button><button onclick="pinKey('9')">9</button>
+      <button class="empty"></button><button onclick="pinKey('0')">0</button><button class="del" onclick="pinDel()">⌫</button>
+    </div>
+    <div class="pin-error" id="pin-error"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <header>
+    <div class="header-left">
+      <div class="brand">BOSS RECOVERY</div>
+      <div class="officer">Jagpreet Singh · Assistant Bailiff Officer</div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+      <div class="badge">
+        <div class="label">Session</div>
+        <div class="value" id="session-time">--:--</div>
+      </div>
+      <button class="lock-btn" onclick="lockApp()">🔒 Lock</button>
+    </div>
+  </header>
+
+  <!-- DEBTOR INFO -->
+  <div class="card">
+    <div class="card-title">Debtor Information</div>
+    <div class="row-2">
+      <div class="field">
+        <label>Debtor Full Name</label>
+        <input id="debtor-name" type="text" placeholder="e.g. John Smith" oninput="updatePreview()" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Phone Number</label>
+        <input id="debtor-phone" type="tel" placeholder="e.g. 04XX XXX XXX" autocomplete="off" />
+      </div>
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label>File / Reference No.</label>
+        <input id="file-ref" type="text" placeholder="e.g. BR-2024-00142" oninput="updatePreview()" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Financial Institute / Creditor</label>
+        <input id="creditor" type="text" placeholder="e.g. ANZ Bank, Westpac" oninput="updatePreview()" autocomplete="off" />
+      </div>
+    </div>
+  </div>
+
+  <!-- VEHICLE DETAILS -->
+  <div class="card">
+    <div class="card-title">Vehicle Details</div>
+    <div class="row-3">
+      <div class="field">
+        <label>Make</label>
+        <input id="veh-make" type="text" placeholder="e.g. Toyota" oninput="updatePreview()" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Model</label>
+        <input id="veh-model" type="text" placeholder="e.g. Camry" oninput="updatePreview()" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Year</label>
+        <input id="veh-year" type="text" placeholder="e.g. 2019" oninput="updatePreview()" autocomplete="off" />
+      </div>
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label>Colour</label>
+        <input id="veh-colour" type="text" placeholder="e.g. Silver" oninput="updatePreview()" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Registration / Plate</label>
+        <input id="veh-rego" type="text" placeholder="e.g. ABC123" oninput="updatePreview()" autocomplete="off" />
+      </div>
+    </div>
+    <div class="field" style="margin-top:4px">
+      <label>Additional Info (paste from file)</label>
+      <textarea class="paste-area" id="veh-extra" placeholder="Paste any extra vehicle details from your file here — VIN, engine, colour code, notes…" oninput="updatePreview()"></textarea>
+    </div>
+    <button class="copy-btn" onclick="copyVehicleInfo()">📋 Copy Vehicle Summary</button>
+  </div>
+
+  <!-- DISPATCH MESSAGE -->
+  <div class="card">
+    <div class="card-title">Dispatch Message</div>
+    <div class="field">
+      <label>Message Template</label>
+      <select id="template-select" onchange="applyTemplate()">
+        <option value="formal">Repossession Notice — First Contact</option>
+        <option value="urgent">Repossession Notice — Follow-Up</option>
+        <option value="final">Final Warning — Pre-Enforcement</option>
+        <option value="custom">Custom Message</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Message</label>
+      <textarea id="msg-body" oninput="updatePreview(); countChars()"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+        <div class="sms-parts" id="sms-parts"></div>
+        <div class="char-count" id="char-count">0 chars</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Live Preview</label>
+      <div class="preview-box" id="preview"><span class="preview-placeholder">Fill in debtor details above to see the message preview…</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="clearForm()">Clear All</button>
+      <button class="btn btn-primary" onclick="sendSMS()">📤 Send via SMS</button>
+    </div>
+  </div>
+
+  <footer>BOSS RECOVERY · BAILIFF DISPATCH SYSTEM · CONFIDENTIAL &amp; SECURE</footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const CORRECT_PIN = '2901';
+  const OFFICER = 'Jagpreet Singh';
+  const COMPANY = 'Boss Recovery';
+
+  const TEMPLATES = {
+    formal:
+`Dear {NAME},
+
+This is a notice from {COMPANY} regarding a repossession order assigned to your vehicle on behalf of {CREDITOR}.
+
+Vehicle Details:
+{VEHICLE}
+
+Reference No: {REF}
+
+My name is {OFFICER}, and I am the Assistant Bailiff Officer assigned to carry out this repossession order. Please contact us urgently to discuss this matter and make arrangements before further enforcement action is taken.
+
+Please respond to this message as soon as possible.
+
+Regards,
+{OFFICER}
+Assistant Bailiff Officer
+{COMPANY}`,
+
+    urgent:
+`Dear {NAME},
+
+FOLLOW-UP — Repossession Order
+
+This is a follow-up from {COMPANY} on behalf of {CREDITOR} regarding the repossession order assigned to your vehicle.
+
+Vehicle Details:
+{VEHICLE}
+
+Reference No: {REF}
+
+As no response has been received to our previous notice, please be advised that enforcement proceedings are being progressed. Immediate contact is required to avoid repossession being carried out without further notice.
+
+{OFFICER}
+Assistant Bailiff Officer
+{COMPANY}`,
+
+    final:
+`Dear {NAME},
+
+FINAL NOTICE — Repossession Order
+
+Reference No: {REF}
+Creditor: {CREDITOR}
+
+Vehicle Details:
+{VEHICLE}
+
+This is your final notice from {COMPANY}. Failure to contact our office within 24 hours will result in the repossession of your vehicle being carried out immediately and without further notice.
+
+To avoid this action, please contact us urgently by replying to this message.
+
+{OFFICER}
+Assistant Bailiff Officer
+{COMPANY}`,
+
+    custom: ``
+  };
+
+  function getVehicleSummary() {
+    const make   = document.getElementById('veh-make').value.trim();
+    const model  = document.getElementById('veh-model').value.trim();
+    const year   = document.getElementById('veh-year').value.trim();
+    const colour = document.getElementById('veh-colour').value.trim();
+    const rego   = document.getElementById('veh-rego').value.trim();
+    const extra  = document.getElementById('veh-extra').value.trim();
+    const parts  = [];
+    if (year||make||model) parts.push([year,make,model].filter(Boolean).join(' '));
+    if (colour) parts.push('Colour: ' + colour);
+    if (rego)   parts.push('Rego: '   + rego);
+    if (extra)  parts.push(extra);
+    return parts.length ? parts.join('\n') : '[Vehicle details not entered]';
+  }
+
+  function copyVehicleInfo() {
+    const s = getVehicleSummary();
+    if (s === '[Vehicle details not entered]') { showToast('No vehicle details to copy.', true); return; }
+    navigator.clipboard.writeText(s).then(() => showToast('Vehicle info copied!'));
+  }
+
+  function fillTemplate(tpl) {
+    const name     = document.getElementById('debtor-name').value.trim() || '[Debtor Name]';
+    const ref      = document.getElementById('file-ref').value.trim()    || '[Reference No.]';
+    const creditor = document.getElementById('creditor').value.trim()    || '[Creditor]';
+    return tpl
+      .replace(/{NAME}/g,     name)
+      .replace(/{OFFICER}/g,  OFFICER)
+      .replace(/{COMPANY}/g,  COMPANY)
+      .replace(/{REF}/g,      ref)
+      .replace(/{CREDITOR}/g, creditor)
+      .replace(/{VEHICLE}/g,  getVehicleSummary());
+  }
+
+  function applyTemplate() {
+    const key = document.getElementById('template-select').value;
+    document.getElementById('msg-body').value = TEMPLATES[key];
+    updatePreview(); countChars();
+  }
+
+  function updatePreview() {
+    const raw    = document.getElementById('msg-body').value;
+    const filled = fillTemplate(raw);
+    const box    = document.getElementById('preview');
+    if (filled.trim()) { box.innerHTML = ''; box.textContent = filled; }
+    else box.innerHTML = '<span class="preview-placeholder">Fill in debtor details above to see the message preview…</span>';
+  }
+
+  function countChars() {
+    const len = document.getElementById('msg-body').value.length;
+    const el  = document.getElementById('char-count');
+    const pts = document.getElementById('sms-parts');
+    el.textContent = len + ' chars';
+    el.className   = 'char-count' + (len > 320 ? ' over' : len > 160 ? ' warn' : '');
+    const p = Math.ceil(len / 160) || 1;
+    pts.textContent = p + ' SMS part' + (p > 1 ? 's' : '');
+  }
+
+  function sendSMS() {
+    const name  = document.getElementById('debtor-name').value.trim();
+    const phone = document.getElementById('debtor-phone').value.trim();
+    const raw   = document.getElementById('msg-body').value.trim();
+    if (!name)  { showToast('Please enter the debtor name.', true); return; }
+    if (!phone) { showToast('Please enter a phone number.', true); return; }
+    if (!raw)   { showToast('Message cannot be empty.', true); return; }
+    window.location.href = 'sms:' + phone + '?body=' + encodeURIComponent(fillTemplate(raw));
+    showToast('Opening SMS app…');
+  }
+
+  function clearForm() {
+    ['debtor-name','debtor-phone','file-ref','creditor','veh-make','veh-model','veh-year','veh-colour','veh-rego','veh-extra']
+      .forEach(id => { document.getElementById(id).value = ''; });
+    applyTemplate();
+    showToast('Form cleared.');
+  }
+
+  // PIN
+  let pinEntry = '';
+  function pinKey(k) {
+    if (pinEntry.length >= 4) return;
+    pinEntry += k; updateDots();
+    if (pinEntry.length === 4) setTimeout(checkPin, 120);
+  }
+  function pinDel() { pinEntry = pinEntry.slice(0,-1); updateDots(); document.getElementById('pin-error').textContent = ''; }
+  function updateDots(state) {
+    for (let i=0;i<4;i++) {
+      const d = document.getElementById('d'+i);
+      d.className = 'pin-dot';
+      if (state==='error') d.classList.add('error');
+      else if (i < pinEntry.length) d.classList.add('filled');
+    }
+  }
+  function checkPin() {
+    if (pinEntry === CORRECT_PIN) {
+      document.getElementById('pin-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      startSession(); applyTemplate();
+    } else {
+      updateDots('error');
+      document.getElementById('pin-error').textContent = 'Incorrect PIN. Please try again.';
+      setTimeout(() => { pinEntry=''; updateDots(); document.getElementById('pin-error').textContent=''; }, 900);
+    }
+  }
+  function lockApp() {
+    pinEntry=''; updateDots(); document.getElementById('pin-error').textContent='';
+    document.getElementById('app').style.display='none';
+    document.getElementById('pin-screen').style.display='block';
+    clearInterval(sessionTimer);
+  }
+
+  // Session
+  let sessionTimer, sessionStart;
+  function startSession() {
+    sessionStart = Date.now();
+    sessionTimer = setInterval(() => {
+      const s=Math.floor((Date.now()-sessionStart)/1000);
+      document.getElementById('session-time').textContent =
+        Math.floor(s/60).toString().padStart(2,'0')+':'+(s%60).toString().padStart(2,'0');
+    }, 1000);
+  }
+
+  // Toast
+  let toastTimer;
+  function showToast(msg, isError) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show' + (isError ? ' error-toast' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = isError ? 'error-toast' : ''; }, 2800);
+  }
+
+  // Keyboard PIN
+  document.addEventListener('keydown', e => {
+    if (document.getElementById('pin-screen').offsetParent !== null) {
+      if (/^[0-9]$/.test(e.key)) pinKey(e.key);
+      if (e.key==='Backspace') pinDel();
+    }
+  });
+</script>
+</body>
+</html>
